@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阿里国际站 - 产品图换色裂变工具</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            width: 80%;
+            justify-content: space-between;
+        }
+        input[type="range"] {
+            width: 60%;
+        }
+        .btn {
+            background-color: #ff6a00; /* 阿里橙 */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin: 5px;
+        }
+        .btn:hover {
+            background-color: #e65c00;
+        }
+        #canvas-container {
+            margin-top: 20px;
+            border: 1px dashed #ccc;
+            padding: 10px;
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>产品图换色裂变工具</h2>
+    <p>上传原始色母粒图片，滑动色相即可快速生成多种颜色的新图片。</p>
+
+    <input type="file" id="uploadInput" accept="image/*" class="btn" style="background-color: #007bff;">
+    
+    <div class="controls">
+        <div class="control-group">
+            <label>色相旋转 (换颜色):</label>
+            <input type="range" id="hue" min="0" max="360" value="0">
+            <span id="hue-val">0°</span>
+        </div>
+        <div class="control-group">
+            <label>饱和度 (鲜艳度):</label>
+            <input type="range" id="sat" min="0" max="200" value="100">
+            <span id="sat-val">100%</span>
+        </div>
+        <div class="control-group">
+            <label>明暗度 (亮度):</label>
+            <input type="range" id="lig" min="0" max="200" value="100">
+            <span id="lig-val">100%</span>
+        </div>
+    </div>
+
+    <button id="downloadBtn" class="btn" style="display:none;">下载当前图片</button>
+
+    <div id="canvas-container">
+        <canvas id="imageCanvas"></canvas>
+    </div>
+</div>
+
+<script>
+    const uploadInput = document.getElementById('uploadInput');
+    const canvas = document.getElementById('imageCanvas');
+    const ctx = canvas.getContext('2d');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // 滑块元素
+    const hueSlider = document.getElementById('hue');
+    const satSlider = document.getElementById('sat');
+    const ligSlider = document.getElementById('lig');
+
+    let currentImg = new Image();
+
+    // 监听图片上传
+    uploadInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            currentImg.onload = function() {
+                // 设置画布尺寸与原图一致，保证下载高清
+                canvas.width = currentImg.width;
+                canvas.height = currentImg.height;
+                // 重置滑块
+                hueSlider.value = 0; satSlider.value = 100; ligSlider.value = 100;
+                updateDisplay();
+                applyFilters();
+                downloadBtn.style.display = 'inline-block';
+            }
+            currentImg.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+    });
+
+    // 监听滑块变化
+    [hueSlider, satSlider, ligSlider].forEach(slider => {
+        slider.addEventListener('input', () => {
+            updateDisplay();
+            applyFilters();
+        });
+    });
+
+    function updateDisplay() {
+        document.getElementById('hue-val').innerText = hueSlider.value + '°';
+        document.getElementById('sat-val').innerText = satSlider.value + '%';
+        document.getElementById('lig-val').innerText = ligSlider.value + '%';
+    }
+
+    function applyFilters() {
+        if (!currentImg.src) return;
+        
+        // 清空画布
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // 应用 CSS 滤镜机制到 Canvas
+        ctx.filter = `hue-rotate(${hueSlider.value}deg) saturate(${satSlider.value}%) brightness(${ligSlider.value}%)`;
+        
+        // 重新绘制图片
+        ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
+    }
+
+    // 下载图片
+    downloadBtn.addEventListener('click', function() {
+        // 将 canvas 转换为高清数据流
+        const dataURL = canvas.toDataURL('image/jpeg', 0.95);
+        
+        // 创建虚拟 a 标签触发下载
+        const link = document.createElement('a');
+        link.download = `masterbatch_variant_${Date.now()}.jpg`;
+        link.href = dataURL;
+        link.click();
+    });
+</script>
+
+</body>
+</html>
